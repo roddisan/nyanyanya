@@ -44,6 +44,7 @@ p{margin:0}
 #opts button{aspect-ratio:1;padding:6px;background:var(--mist);overflow:hidden}
 #opts button[aria-pressed=true]{background:var(--blush);box-shadow:0 -2px var(--ink),0 2px var(--ink),-2px 0 var(--ink),2px 0 var(--ink)}
 #opts img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#pos{margin:10px 0}#posOn{width:100%}#posPad p{margin:12px 0 0;word-break:keep-all}#arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}#arrows button{min-height:56px;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#arrows svg{width:28px;height:28px;pointer-events:none}#posPad button:disabled{opacity:.35}#cv.drag{touch-action:none;cursor:grab}
 #opts.dark button:not(:first-child){background:#a79bb0}#opts.dark button[aria-pressed=true]:not(:first-child){background:var(--pink)}
 @media(max-width:819px){#opts,#presets{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:66px;overflow-x:auto;margin:-2px -16px 0;padding:4px 18px;scrollbar-width:none}}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
@@ -78,6 +79,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:2px solid var(
 <section id="panel">
 <div id="top"><div id="who" hidden><button data-w="0">왼쪽</button><button id="swap" aria-label="옆 캐릭터와 자리 바꾸기" title="자리 바꾸기"><svg viewBox="0 0 13 11" width="26" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#241c28" d="M9 0h1v1h-1zM9 1h2v1h-2zM1 2h11v1h-11zM9 3h2v1h-2zM9 4h1v1h-1zM3 6h1v1h-1zM2 7h2v1h-2zM1 8h11v1h-11zM2 9h2v1h-2zM3 10h1v1h-1z"/></svg></button><button data-w="1">오른쪽</button></div><div id="tabs"></div></div>
 <div class="body" id="deco"><div id="opts"></div>
+<div id="pos"><button class="px" id="posOn" aria-pressed="false">위치 조정</button>
+<div id="posPad"><p id="posNote"></p><div class="row" id="posWho"></div>
+<div id="arrows"></div>
+<div class="row"><button class="px" id="posOne">원래 자리로</button><button class="px" id="posAll">전부 원래 자리로</button></div></div></div>
 <div id="fx"><div id="presets"></div><div id="fxs"></div></div>
 <div id="edge"><label class="chk"><input type="checkbox" id="edgeOn"><span>캐릭터 외곽선 켜기</span></label>
 <label class="sl" id="edgeRow"><span>두께</span><input type="range" id="edgeW" min="4" max="44" step="2"><b id="edgeV"></b></label></div>
@@ -321,16 +326,17 @@ const SIDED=['eye','white','pupil'],MID=606,slotR=p=>p.g+'@R'+(p.mode==='line'?'
 const base=s=>s==='edge'?'#ff9db0':s.endsWith(':line')?'#000000':'#ffffff';
 // 맨 처음 모습: 몸통, 얼굴형, 곰 모자만. 색은 전부 하얀색
 const START={sel:{front:[],side:[],back:[],tie:[],ahoge:[],pin:[],shine:[],face:[0],eye:[],white:[0],pupil:[],brow:[],mouth:[],beard:[],dot:[],scar:[],glass:[],hat:[0],body:[0,1],limb:[0,1,2,3],neck:[],wing:[],halo:[],horn:[],tail:[]},
- col:{},link:{hair:true,suit:true,ink:false,pin:true},pair:{eye:true,white:true,pupil:true},ghost:45,edge:{on:false,w:18}};
+ col:{},link:{hair:true,suit:true,ink:false,pin:true},pair:{eye:true,white:true,pupil:true},ghost:45,half:0,pos:{},edge:{on:false,w:18}}; // half: 옆머리 0 양쪽, 1 그림의 왼쪽만, 2 오른쪽만
 const copy=o=>JSON.parse(JSON.stringify(o));
 // Z: 둘이 함께 쓰는 설정, A: 캐릭터별 꾸미기, S: 지금 꾸미는 캐릭터
 let Z={n:1,move:'mix',fx:[0,0,0,0,0],combo:[],slot:8},A=[copy(START),null,null,null],I=0,S=A[0],tab='front',part=0,hist=[];
+const FAR=160;
 const clean=d=>{const s=copy(START);if(!d||!d.sel)return s;
  if(!d.sel.tie&&(d.sel.tie1||d.sel.tie2)){const at=by.tie.findIndex(p=>p.lay===1),c=d.col||{};d={...d,sel:{...d.sel,tie:[...(d.sel.tie2||[]),...(d.sel.tie1||[]).map(i=>i+at)]},col:{...c,tie:(d.sel.tie2||[]).length?c.tie2:c.tie1||c.tie2}}}
  for(const g of G)if(!g.fixed&&Array.isArray(d.sel[g.k]))s.sel[g.k]=d.sel[g.k].filter(i=>by[g.k][i]);
  if(!s.sel.face.length)s.sel.face=[0];s.sel.shine=s.sel.shine.slice(0,1);
  s.col={};for(const k in d.col||{})if(/^#[0-9a-f]{6}$/i.test(d.col[k]))s.col[k]=d.col[k];
- for(const k in LINK)if(d.link&&typeof d.link[k]==='boolean')s.link[k]=d.link[k];if(d.edge)s.edge={on:!!d.edge.on,w:Math.min(44,Math.max(4,+d.edge.w||18))};if(d.pair)for(const k of SIDED)s.pair[k]=d.pair[k]!==false;else for(const k of['eye','eye:line','pupil:line'])if(s.col[k])s.col[k.replace(/^\w+/,'$&@R')]=s.col[k];if(d.ghost>=0&&d.ghost<=100)s.ghost=+d.ghost;if(s.link.hair&&!s.col.ahoge&&s.col.front)s.col.ahoge=s.col.front;return s};
+ for(const k in LINK)if(d.link&&typeof d.link[k]==='boolean')s.link[k]=d.link[k];if(d.edge)s.edge={on:!!d.edge.on,w:Math.min(44,Math.max(4,+d.edge.w||18))};if(d.pair)for(const k of SIDED)s.pair[k]=d.pair[k]!==false;else for(const k of['eye','eye:line','pupil:line'])if(s.col[k])s.col[k.replace(/^\w+/,'$&@R')]=s.col[k];if(d.ghost>=0&&d.ghost<=100)s.ghost=+d.ghost;if(d.half===1||d.half===2)s.half=d.half;for(const k in d.pos||{}){const v=d.pos[k];if(/^[a-z]+(#L?\d+)?$/.test(k)&&Array.isArray(v))s.pos[k]=[0,1].map(i=>Math.min(FAR,Math.max(-FAR,Math.round(+v[i]||0))))}if(s.link.hair&&!s.col.ahoge&&s.col.front)s.col.ahoge=s.col.front;return s};
 const cleanCo=z=>({combo:(Array.isArray(z.combo)?z.combo:[]).filter(k=>typeof k==='string').slice(0,12),slot:z.slot===4?4:8});
 const cleanFx=f=>Z.fx.map((v,i)=>Math.min(100,Math.max(0,+(f||[])[i]||0)));
 // 지난번에 꾸민 것. 시작 화면에서 '이어서'를 누를 때만 불러온다
@@ -436,12 +442,16 @@ const IRIS=[[499, 869], [700, 879]],FIT={"12": [[504, 867, 0.477], [702, 876, 0.
 // 날개는 가운데(몸 뒤)에서 반으로 나눠 양쪽을 따로 파닥인다
 function flap(x,p,b){const c=tint(p),cut=612-p.x,a=b===undefined?0:.17*sin(b*2*PI-.7)+.05;
  [[0,cut,[588,1000],1],[cut,p.w-cut,[640,1005],-1]].forEach(([sx,w,o,d])=>{x.save();rot(x,o,a*d);x.drawImage(c,sx,0,w,p.h,p.x+sx,p.y,w,p.h);x.restore()})}
-function stamp(x,p,ox=0,oy=0){const c=tint(p),f=p.g==='pupil'&&FIT[S.sel.eye[0]];if(!f){x.drawImage(c,p.x-ox,p.y-oy);return}
+// 옮긴 거리: 묶음 전체 + 하나씩 따로. 흰자와 동공은 눈을 따라간다
+function moved(p){let a=0,b=0;const add=k=>{const v=S.pos[k];if(v){a+=v[0];b+=v[1]}};add(p.g);add(p.g+'#'+(p.lay?'L'+p.lay:p.i));if(p.g==='white'||p.g==='pupil')add('eye');return[a,b]}
+function stamp(x,p,ox=0,oy=0){const c=tint(p),f=p.g==='pupil'&&FIT[S.sel.eye[0]];
+ if(p.g==='side'&&S.half){const m=MID-p.x,a=S.half===1?0:m,w=S.half===1?m:p.w-m;x.drawImage(c,a,0,w,p.h,p.x+a-ox,p.y-oy,w,p.h);return}
+ if(!f){x.drawImage(c,p.x-ox,p.y-oy);return}
  const cut=MID-p.x;[[0,cut],[cut,p.w-cut]].forEach(([sx,w],n)=>{const[u,v]=IRIS[n],[a,b,k]=f[n];x.drawImage(c,sx,0,w,p.h,a+(p.x+sx-u)*k-ox,b+(p.y-v)*k-oy,w*k,p.h*k)})}
 // 눈과 동공, 안경을 한 장으로 합쳐, 앞머리 바로 위에 반투명하게 한 번 더 그린다
-const EB=[380,770,450,195],eyeCv=document.createElement('canvas');eyeCv.width=EB[2];eyeCv.height=EB[3];
+const EB=[220,610,770,515],eyeCv=document.createElement('canvas');eyeCv.width=EB[2];eyeCv.height=EB[3];
 function ghost(x,list){const L=list.filter(p=>(p.g==='eye'||p.g==='white'||p.g==='pupil'||p.g==='glass'||p.over)&&p.raw);if(!L.length||!S.ghost)return;
- const q=eyeCv.getContext('2d');q.clearRect(0,0,EB[2],EB[3]);L.forEach(p=>stamp(q,p,EB[0],EB[1]));
+ const q=eyeCv.getContext('2d');q.clearRect(0,0,EB[2],EB[3]);L.forEach(p=>{const[a,b]=moved(p);stamp(q,p,EB[0]-a,EB[1]-b)});
  x.save();x.globalAlpha=S.ghost/100;x.drawImage(eyeCv,EB[0],EB[1]);x.restore()}
 // 발은 바닥에 두고 골반만 옆으로 민다. 목은 반대쪽으로 따라온다.
 // 머리카락 살랑임: [뿌리 높이, 세기, 늦게 따라오는 정도]. 앞머리와 옆머리, 하이라이트는 붙어 있으니 똑같이 움직인다
@@ -456,6 +466,7 @@ function paint(x,P){
   if(HEAD.has(p.g)){x.translate(P.neck,P.hy+P.bob);rot(x,PIV.head,P.head)}
   else if(leg){rot(x,PIV.body,-P.body);const q=P.hip/134,v=1-P.bob/134;x.transform(1,0,-q,v,q*1234,1234*(1-v))}
   else{const q=(P.hip-P.neck)/122;x.transform(1,0,q,1,P.hip-q*1100,P.bob)}
+  const mv=moved(p);if(mv[0]||mv[1])x.translate(mv[0],mv[1]);
   if(p.g==='halo'&&P.beat!==undefined){x.translate(0,-9+11*sin(P.beat*PI-.8));rot(x,[623,430],.035*sin(P.beat*PI-1.6))} // 천사링은 둥실둥실
   if(p.g==='ahoge')rot(x,[p.i===4?652:614,452],-2.2*P.head+.018*P.hy-.004*P.hip+.0025*P.y); // 바보털은 뿌리를 두고 살랑
   if(p.g==='limb'){const k='limb'+p.i;if(up(p)){const[u,v]=PIV[k],[a,b,z]=P.arm;x.translate(u+(p.i?-a:a),v+b);x.scale(z,z);x.translate(-u,-v)}rot(x,PIV[k],P[k])}
@@ -463,7 +474,7 @@ function paint(x,P){
   else if(p.g==='neck'&&P.beat!==undefined){const d=Math.max(0,P.hy)*.95,z=1-d*(p.i?.0012:.0045); // 고개를 숙이면 매듭이 턱에 덮이지 않게 내려오고, 아래로 곧게 늘어진다
    x.translate(0,978+d);rot(x,[612,0],(p.i?.085:.13)*P.swing*sin(P.beat*PI-1.2)+(p.i?.15:.6)*Math.min(1,d/25)*((P.hip-P.neck)/122-P.body));x.scale(1,z);x.translate(0,-978)}
   if(p.blend)x.globalCompositeOperation=p.blend; // 흉터는 얼굴 위에 곱하기
-  x.save();sway(x,p,P);if(p.g==='wing')flap(x,p,P.beat);else stamp(x,p);x.restore();if(p.g==='front')ghost(x,list);x.restore()}
+  x.save();sway(x,p,P);if(p.g==='wing')flap(x,p,P.beat);else stamp(x,p);x.restore();if(p.g==='front'){x.translate(-mv[0],-mv[1]);ghost(x,list)};x.restore()}
  x.restore()}
 
 /* ---------- 외곽선과 보정 ---------- */
@@ -666,10 +677,12 @@ function draw(){
  if(eyes&&!both(p)){const o=flipAt(I,Z.n)?[1,0]:[0,1];$('slots').hidden=false;$('slots').innerHTML=o.map((v,i)=>`<button class="px" data-p="${v}" aria-pressed="${v===part}">${i?'오른쪽 눈':'왼쪽 눈'}</button>`).join('')} // 화면에 보이는 쪽 기준
  if(tab==='pin'){const on=S.sel.pin,flip=flipAt(I,Z.n),nm=t=>flip?t.replace(/왼쪽|오른쪽/,w=>w==='왼쪽'?'오른쪽':'왼쪽'):t;$('slots').hidden=S.link.pin||on.length<2;
   $('slots').innerHTML=on.map(i=>`<button class="px" data-p="${i}" aria-pressed="${i===part}">${nm(g.names[i])}</button>`).join('')}
+ if(tab==='side'){$('slots').hidden=!S.sel.side.length;const f=flipAt(I,Z.n);$('slots').innerHTML=[['양쪽',0],['왼쪽만',f?2:1],['오른쪽만',f?1:2]].map(([t,v])=>`<button class="px" data-h="${v}" aria-pressed="${S.half===v}">${t}</button>`).join('')} // 화면에 보이는 쪽 기준
  if(p&&p.ears){$('slots').hidden=false;$('slots').innerHTML=['모자','귀 안쪽'].map((t,i)=>`<button class="px" data-p="${i}" aria-pressed="${i===part}">${t}</button>`).join('')}
  $('link').hidden=!lk;if(lk){$('lk').checked=S.link[lk];$('link').lastElementChild.textContent=LINK[lk].n}
- $('gh').hidden=!['eye','white','pupil','glass'].includes(tab);$('ghost').value=S.ghost;$('ghv').textContent=S.ghost;
- $('clearRow').hidden=!s.length||tab==='edge';
+ drawPos();const mvg=moving2();
+ $('gh').hidden=mvg||!['eye','white','pupil','glass'].includes(tab);$('ghost').value=S.ghost;$('ghv').textContent=S.ghost;
+ $('clearRow').hidden=mvg||!s.length||tab==='edge';if(mvg)$('colors').hidden=$('note').hidden=true;
  $('fx').hidden=tab!=='fx';$('edge').hidden=tab!=='edge';$('edgeOn').checked=S.edge.on;$('edgeRow').hidden=!S.edge.on;$('edgeW').value=S.edge.w;$('edgeV').textContent=S.edge.w;
  if(tab==='fx')drawFx(true);
  $('undo').disabled=!hist.length;swatch();refresh()}
@@ -743,13 +756,13 @@ const ICON=[grid(HAIRI),grid(FACEI),grid(WEARI),dot('M6 0h2v4h2v2h4v2h-4v2h-2v4H
 $('nav').innerHTML=CAT.map((c,i)=>`<button role="tab" data-c="${i}">${ICON[i]}<span style="height:auto;width:auto">${c.n}</span></button>`).join('');
 function open(i,t){cat=i;const c=CAT[i],d=!c.t.length;$('nav').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j===i));
  $('dance').hidden=!d;$('deco').hidden=d;$('top').hidden=d;if(d)return;
- tab=seen[i]=t||seen[i];part=tab==='limb'?-1:0;$('tabs').innerHTML=c.t.map(k=>`<button data-t="${k}">${NAMES[k]||gOf(k).n}</button>`).join('');$('deco').scrollTop=0;draw();see()}
+ tab=seen[i]=t||seen[i];part=tab==='limb'?-1:0;who2=0;$('tabs').innerHTML=c.t.map(k=>`<button data-t="${k}">${NAMES[k]||gOf(k).n}</button>`).join('');$('deco').scrollTop=0;draw();see()}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)open(+b.dataset.c)};
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;const x=$('tabs').scrollLeft;open(cat,t);$('tabs').scrollLeft=x;$('tabs').querySelector('[aria-pressed=true]').scrollIntoView({inline:'center',block:'nearest'})};
 $('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.o,g=gOf(tab);mark();let a=S.sel[tab];
  if(i<0)a=[];else if(g.multi)a=a.includes(i)?a.filter(v=>v!==i):[...a,i];else if(tab==='tie')a=a.includes(i)?a.filter(v=>v!==i):[...a.filter(v=>by.tie[v].lay!==by.tie[i].lay),i];else a=[i];
  S.sel[tab]=a;if(g.slots&&i>=0)part=i;keep();draw()};
-$('slots').onclick=e=>{const v=e.target.dataset.p;if(v===undefined)return;part=+v;draw()};
+$('slots').onclick=e=>{const h=e.target.dataset.h;if(h!==undefined){mark();S.half=+h;keep();draw();return}const v=e.target.dataset.p;if(v===undefined)return;part=+v;draw()};
 $('sw').onclick=e=>{const c=e.target.dataset.c;if(c){mark();setCol(c)}};
 const isHex=v=>/^#[0-9a-f]{6}$/.test(v);
 $('hex').oninput=e=>{let v=e.target.value.trim().toLowerCase();if(v[0]!=='#')v='#'+v;if(isHex(v)){mark();setCol(v);remember(v)}};
@@ -783,7 +796,35 @@ function people(n){Z.n=n;A=A.map((a,i)=>a||(i<n?copy(A[0]):null)); // 새로 생
 $('who').onclick=e=>{const w=e.target.dataset.w;if(w)person(+w)};
 // 오른쪽 옆 캐릭터와 (맨 끝이면 맨 앞과) 자리만 맞바꾸고, 꾸미던 캐릭터는 계속 선택해 둔다
 $('swap').onclick=()=>{mark();const j=(I+1)%Z.n;[A[I],A[j]]=[A[j],A[I]];person(j);keep()};
-cv.onclick=e=>{if(Z.n>1&&seatNow){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,V=seatNow;let m=0;V.xs.forEach((v,i)=>{if(abs(v+614*V.k-x)<abs(V.xs[m]+614*V.k-x))m=i});person(m)}};
+/* ---------- 위치 조정 ---------- */
+let posing=false,who2=0;const STAY=/^(face|body|limb|hat)$/; // 얼굴형, 몸, 옷은 옮기지 않는다
+// 지금 메뉴에서 옮길 수 있는 것: [저장 이름, 버튼 글자]
+function spots(){const g=gOf(tab);if(!g||STAY.test(tab))return[];const on=S.sel[g.k],flip=flipAt(I,Z.n),nm=t=>flip&&!g.fixed?t.replace(/왼쪽|오른쪽/,w=>w==='왼쪽'?'오른쪽':'왼쪽'):t;
+ if(!on.length)return[];if(tab==='tie'){const L=on.map(i=>by.tie[i].lay).sort((a,b)=>b-a).map(l=>['tie#L'+l,l===2?'모자 뒤':'모자 앞']);return L.length>1?[['tie','전체'],...L]:L}
+ if(!g.fixed&&!g.multi)return[[g.k,'']];
+ const L=[...on].sort((a,b)=>a-b).map(i=>[g.k+'#'+i,nm((g.slots||g.names||[])[i]||g.n+' '+(i+1))]);return L.length>1?[[g.k,'전체'],...L]:L}
+const moving2=()=>posing&&spots().length>0,spot=()=>{const L=spots();return(L[who2]||L[0]||[])[0]};
+function posState(){const k=spot(),v=S.pos[k];$('posOne').disabled=!v||!(v[0]||v[1]);$('posAll').disabled=!Object.values(S.pos).some(v=>v[0]||v[1]);$('undo').disabled=!hist.length}
+function drawPos(){const L=spots(),on=moving2();$('pos').hidden=!L.length;$('posOn').setAttribute('aria-pressed',on);$('posOn').textContent=on?'위치 조정 끝내기':'위치 조정';$('posPad').hidden=!on;cv.classList.toggle('drag',on);if(!on)return;
+ if(who2>=L.length)who2=0;$('posNote').textContent='캐릭터 위를 손가락으로 끌거나 화살표를 눌러서 옮겨요.'+(tab==='eye'?' 흰자와 동공도 같이 움직여요.':'');
+ $('posWho').hidden=L.length<2;$('posWho').innerHTML=L.map(([k,n],i)=>`<button class="px" data-i="${i}" aria-pressed="${i===who2}">${n}</button>`).join('');posState()}
+// a, b는 화면에서 보이는 방향. 뒤집힌 캐릭터는 좌우를 바꿔 저장한다
+function shift(a,b){const k=spot();if(!k)return;const v=S.pos[k]||[0,0],c=n=>Math.min(FAR,Math.max(-FAR,n));S.pos[k]=[c(v[0]+(flipAt(I,Z.n)?-a:a)),c(v[1]+b)];posState();dirty=true}
+$('posOn').onclick=()=>{posing=!moving2();draw()};
+$('posWho').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){who2=+i;drawPos()}};
+$('posOne').onclick=()=>{mark();delete S.pos[spot()];keep();draw()};
+$('posAll').onclick=()=>{mark();S.pos={};keep();draw()};
+$('arrows').innerHTML=[['왼쪽',-1,0,'M8 2h2v10h-2v-1h-1v-1h-1v-1h-1v-1h-1v-2h1v-1h1v-1h1v-1h1z'],['위',0,-1,'M6 4h2v1h1v1h1v1h1v1h1v2h-10v-2h1v-1h1v-1h1v-1h1z'],['아래',0,1,'M2 4h10v2h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1h-1z'],['오른쪽',1,0,'M4 2h2v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-2z']].map(([n,a,b,d])=>`<button class="px" data-a="${a}" data-b="${b}" aria-label="${n}으로 옮기기">${dot(d)}</button>`).join('').replace('위으로','위로').replace('아래으로','아래로');
+let press=0;const lift=()=>{if(press){clearTimeout(press);press=0;keep()}};
+$('arrows').onpointerdown=e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();lift();mark();const a=+b.dataset.a,c=+b.dataset.b;shift(a*4,c*4);let n=0;const go=()=>{n++;const q=n>25?6:3;shift(a*q,c*q);press=setTimeout(go,40)};press=setTimeout(go,330);try{b.setPointerCapture(e.pointerId)}catch(x){}};
+$('arrows').onpointerup=$('arrows').onpointercancel=$('arrows').onlostpointercapture=lift;$('arrows').oncontextmenu=e=>e.preventDefault();
+$('arrows').onclick=e=>{const b=e.target.closest('button');if(b&&e.detail===0){mark();shift(b.dataset.a*4,b.dataset.b*4);keep()}}; // 키보드
+let pull=null,pulled=false;
+cv.onpointerdown=e=>{pulled=false;if(!moving2()||!seatNow)return;pull={x:e.clientX,y:e.clientY,on:false};try{cv.setPointerCapture(e.pointerId)}catch(x){}};
+cv.onpointermove=e=>{if(!pull)return;const a=e.clientX-pull.x,b=e.clientY-pull.y;if(!pull.on){if(Math.hypot(a,b)<5)return;pull.on=pulled=true;mark()}
+ const q=W/cv.getBoundingClientRect().width/seatNow.k;shift(a*q,b*q);pull.x=e.clientX;pull.y=e.clientY};
+cv.onpointerup=cv.onpointercancel=()=>{if(pull&&pull.on)keep();pull=null};
+cv.onclick=e=>{if(pulled){pulled=false;return}if(Z.n>1&&seatNow){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,V=seatNow;let m=0;V.xs.forEach((v,i)=>{if(abs(v+614*V.k-x)<abs(V.xs[m]+614*V.k-x))m=i});person(m)}};
 let begun=false;
 const intro=()=>{if(playing)stop();refresh();$('again').textContent=begun?'처음부터 새로 꾸미기':'지난번에 이어서 꾸미기';$('again').hidden=!begun&&!saved;$('intro').showModal()};
 $('ppl').onclick=intro;
@@ -794,7 +835,7 @@ $('again').onclick=()=>{
 $('intro').addEventListener('close',()=>{dirty=true});
 const any=a=>a[Math.floor(Math.random()*a.length)];
 const EYE=['#000000','#2b3a80','#8a5a3c','#e5383b','#4caf6d','#8a5cd6'];
-$('rand').onclick=()=>{mark();for(const g of G){if(g.fixed||g.k==='white')continue;const n=by[g.k].length,r=Math.floor(Math.random()*n);
+$('rand').onclick=()=>{mark();S.pos={};S.half=Math.random()<.3?1+Math.floor(Math.random()*2):0;for(const g of G){if(g.fixed||g.k==='white')continue;const n=by[g.k].length,r=Math.floor(Math.random()*n);
   S.sel[g.k]=g.multi?by[g.k].map((_,i)=>i).filter(()=>Math.random()<(g.k==='beard'?.06:g.k==='scar'||g.k==='pin'?.1:.4)):(/tie|ahoge|glass|neck|wing|halo|horn/.test(g.k)&&Math.random()<(/wing|halo|horn/.test(g.k)?.85:.65))||((g.k==='hat'||g.k==='shine')&&Math.random()<.2)?[]:[r]}
  const h=any(SW.slice(1,-1)),o=any(SW.slice(0,-1).filter(c=>c!==h)),b=any(SW.slice(0,-1));HAIR.forEach(k=>S.col[k]=h);SUIT.forEach(k=>S.col[k]=o);S.col.body1=S.col['hat@in']=b;S.col['pupil:line']=any(EYE);S.col['pupil@R:line']=S.pair.pupil?S.col['pupil:line']:any(EYE);keep();draw()};
 function see(){const o=$('opts'),b=o.querySelector('[aria-pressed=true]');o.scrollLeft=b?b.offsetLeft-o.offsetLeft-o.clientWidth/2+33:0}
