@@ -445,7 +445,7 @@ function flap(x,p,b){const c=tint(p),cut=612-p.x,a=b===undefined?0:.17*sin(b*2*P
 // 옮긴 거리: 묶음 전체 + 하나씩 따로. 흰자와 동공은 눈을 따라간다
 function moved(p){let a=0,b=0;const add=k=>{const v=S.pos[k];if(v){a+=v[0];b+=v[1]}};add(p.g);add(p.g+'#'+(p.lay?'L'+p.lay:p.i));if(p.g==='white'||p.g==='pupil')add('eye');return[a,b]}
 function stamp(x,p,ox=0,oy=0){const c=tint(p),f=p.g==='pupil'&&FIT[S.sel.eye[0]];
- if(p.g==='side'&&S.half){const m=MID-p.x,a=S.half===1?0:m,w=S.half===1?m:p.w-m;x.drawImage(c,a,0,w,p.h,p.x+a-ox,p.y-oy,w,p.h);return}
+ if(p.g==='side'){const m=MID-p.x;[[1,0,m],[2,m,p.w-m]].forEach(([h,a,w])=>{if(S.half&&S.half!==h)return;const[u,v]=S.pos['side#L'+h]||[0,0];x.drawImage(c,a,0,w,p.h,p.x+a+u-ox,p.y+v-oy,w,p.h)});return} // 왼쪽과 오른쪽을 따로 옮길 수 있게 반씩 그린다
  if(!f){x.drawImage(c,p.x-ox,p.y-oy);return}
  const cut=MID-p.x;[[0,cut],[cut,p.w-cut]].forEach(([sx,w],n)=>{const[u,v]=IRIS[n],[a,b,k]=f[n];x.drawImage(c,sx,0,w,p.h,a+(p.x+sx-u)*k-ox,b+(p.y-v)*k-oy,w*k,p.h*k)})}
 // 눈과 동공, 안경을 한 장으로 합쳐, 앞머리 바로 위에 반투명하게 한 번 더 그린다
@@ -800,11 +800,14 @@ $('swap').onclick=()=>{mark();const j=(I+1)%Z.n;[A[I],A[j]]=[A[j],A[I]];person(j
 let posing=false,who2=0;const STAY=/^(face|body|limb|hat)$/; // 얼굴형, 몸, 옷은 옮기지 않는다
 // 지금 메뉴에서 옮길 수 있는 것: [저장 이름, 버튼 글자]
 function spots(){const g=gOf(tab);if(!g||STAY.test(tab))return[];const on=S.sel[g.k],flip=flipAt(I,Z.n),nm=t=>flip&&!g.fixed?t.replace(/왼쪽|오른쪽/,w=>w==='왼쪽'?'오른쪽':'왼쪽'):t;
- if(!on.length)return[];if(tab==='tie'){const L=on.map(i=>by.tie[i].lay).sort((a,b)=>b-a).map(l=>['tie#L'+l,l===2?'모자 뒤':'모자 앞']);return L.length>1?[['tie','전체'],...L]:L}
+ if(!on.length)return[];if(tab==='side'){const L=[[flip?2:1,'왼쪽'],[flip?1:2,'오른쪽']].filter(([h])=>!S.half||S.half===h).map(([h,n])=>['side#L'+h,n]);return L.length>1?[['side','전체'],...L]:L}
+ if(tab==='tie'){const L=on.map(i=>by.tie[i].lay).sort((a,b)=>b-a).map(l=>['tie#L'+l,l===2?'모자 뒤':'모자 앞']);return L.length>1?[['tie','전체'],...L]:L}
  if(!g.fixed&&!g.multi)return[[g.k,'']];
  const L=[...on].sort((a,b)=>a-b).map(i=>[g.k+'#'+i,nm((g.slots||g.names||[])[i]||g.n+' '+(i+1))]);return L.length>1?[[g.k,'전체'],...L]:L}
 const moving2=()=>posing&&spots().length>0,spot=()=>{const L=spots();return(L[who2]||L[0]||[])[0]};
-function posState(){const k=spot(),v=S.pos[k];$('posOne').disabled=!v||!(v[0]||v[1]);$('posAll').disabled=!Object.values(S.pos).some(v=>v[0]||v[1]);$('undo').disabled=!hist.length}
+// 고를 것이 하나뿐이면 전체로 옮긴 것까지 되돌린다
+const homes=()=>spots().length<2?[spot(),tab]:[spot()];
+function posState(){$('posOne').disabled=!homes().some(k=>{const v=S.pos[k];return v&&(v[0]||v[1])});$('posAll').disabled=!Object.values(S.pos).some(v=>v[0]||v[1]);$('undo').disabled=!hist.length}
 function drawPos(){const L=spots(),on=moving2();$('pos').hidden=!L.length;$('posOn').setAttribute('aria-pressed',on);$('posOn').textContent=on?'위치 조정 끝내기':'위치 조정';$('posPad').hidden=!on;cv.classList.toggle('drag',on);if(!on)return;
  if(who2>=L.length)who2=0;$('posNote').textContent='캐릭터 위를 손가락으로 끌거나 화살표를 눌러서 옮겨요.'+(tab==='eye'?' 흰자와 동공도 같이 움직여요.':'');
  $('posWho').hidden=L.length<2;$('posWho').innerHTML=L.map(([k,n],i)=>`<button class="px" data-i="${i}" aria-pressed="${i===who2}">${n}</button>`).join('');posState()}
@@ -812,7 +815,7 @@ function drawPos(){const L=spots(),on=moving2();$('pos').hidden=!L.length;$('pos
 function shift(a,b){const k=spot();if(!k)return;const v=S.pos[k]||[0,0],c=n=>Math.min(FAR,Math.max(-FAR,n));S.pos[k]=[c(v[0]+(flipAt(I,Z.n)?-a:a)),c(v[1]+b)];posState();dirty=true}
 $('posOn').onclick=()=>{posing=!moving2();draw()};
 $('posWho').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){who2=+i;drawPos()}};
-$('posOne').onclick=()=>{mark();delete S.pos[spot()];keep();draw()};
+$('posOne').onclick=()=>{mark();homes().forEach(k=>delete S.pos[k]);keep();draw()};
 $('posAll').onclick=()=>{mark();S.pos={};keep();draw()};
 $('arrows').innerHTML=[['왼쪽',-1,0,'M8 2h2v10h-2v-1h-1v-1h-1v-1h-1v-1h-1v-2h1v-1h1v-1h1v-1h1z'],['위',0,-1,'M6 4h2v1h1v1h1v1h1v1h1v2h-10v-2h1v-1h1v-1h1v-1h1z'],['아래',0,1,'M2 4h10v2h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1h-1z'],['오른쪽',1,0,'M4 2h2v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-2z']].map(([n,a,b,d])=>`<button class="px" data-a="${a}" data-b="${b}" aria-label="${n}으로 옮기기">${dot(d)}</button>`).join('').replace('위으로','위로').replace('아래으로','아래로');
 let press=0;const lift=()=>{if(press){clearTimeout(press);press=0;keep()}};
