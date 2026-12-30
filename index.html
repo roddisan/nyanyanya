@@ -325,6 +325,9 @@ function ghost(x,list){const L=list.filter(p=>(p.g==='eye'||p.g==='pupil'||p.g==
  const q=eyeCv.getContext('2d');q.clearRect(0,0,EB[2],EB[3]);L.forEach(p=>q.drawImage(tint(p),p.x-EB[0],p.y-EB[1]));
  x.save();x.globalAlpha=S.ghost/100;x.drawImage(eyeCv,EB[0],EB[1]);x.restore()}
 // 발은 바닥에 두고 골반만 옆으로 민다. 목은 반대쪽으로 따라온다.
+// 머리카락 살랑임: [뿌리 높이, 세기, 늦게 따라오는 정도]. 앞머리와 옆머리, 하이라이트는 붙어 있으니 똑같이 움직인다
+const SWAY={front:[520,.026,.9],side:[520,.026,.9],shine:[520,.026,.9],back:[600,.036,1.2],tie2:[560,.045,1.35],tie1:[935,.11,1.35]};
+function sway(x,g,P){const w=SWAY[g];if(!w||P.beat===undefined)return;const k=w[1]*sin(P.beat*PI-w[2]);x.transform(1,0,k,1,-k*w[0],0)}
 function paint(x,P){
  x.save();x.translate(614+P.x,1234+P.y);x.scale(P.sx,P.sy);x.translate(-614,-1234);rot(x,PIV.body,P.body);
  const list=shown(P.wink);for(const p of list){if(!p.raw)continue;const c=tint(p);x.save();
@@ -336,7 +339,7 @@ function paint(x,P){
   if(p.g==='limb'){const k='limb'+p.i;rot(x,PIV[k],P[k])}
   else if(p.g==='tail')rot(x,PIV.tail,P.tail);
   if(p.blend)x.globalCompositeOperation=p.blend; // 흉터는 얼굴 위에 곱하기
-  x.drawImage(c,p.x,p.y);if(p.g==='front')ghost(x,list);x.restore()}
+  x.save();sway(x,p.g,P);x.drawImage(c,p.x,p.y);x.restore();if(p.g==='front')ghost(x,list);x.restore()}
  x.restore()}
 
 /* ---------- 외곽선과 보정 ---------- */
@@ -379,7 +382,7 @@ function render(x,W,H,V,pose,t,fxv,who){
  if(spark){const mid=V.xs.reduce((a,b)=>a+b,0)/V.xs.length+(V.xs.length>1?-6*k:0),sp=who.length>1?1.75:1;put(x,mid);STAR.forEach(([a0,b,r],i)=>{const a=620+(a0-620)*sp,tw=.65+.35*sin(t*3+i*2.1),c=i>7?'#fff':PAST[i%4];x.globalAlpha=Math.min(1,spark*1.3)*tw;star(x,a,b,r*(.8+.5*spark)*tw,c);
    if(i<8){x.globalAlpha=.3*spark;x.beginPath();x.arc(a+(i%2?60:-50),b+90,r*.9,0,7);x.fillStyle=PAST[(i+1)%4];x.fill()}});x.globalAlpha=1}
  plain(x)}
-const moving=b=>{const P=pose(b);return i=>({...P,wink:winks(b,i)})};
+const moving=b=>{const P=pose(b);return i=>({...P,beat:b,wink:winks(b,i)})};
 const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,dirty=true;
 const ro=new ResizeObserver(()=>{const r=$('stage').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=cv.width=Math.round(r.width*d);H=cv.height=Math.round(r.height*d);frame(true)});
 function frame(){dirty=false;if(!W)return;
