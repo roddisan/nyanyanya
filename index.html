@@ -76,7 +76,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:2px solid var(
 @media(min-width:820px){#panel{border-top:0;border-left:2px solid var(--ink)}#nav{order:-1;border-top:0;border-bottom:2px solid var(--ink)}}
 </style>
 <section id="panel">
-<div id="top"><div id="who" hidden><button data-w="0">왼쪽</button><button id="swap" aria-label="왼쪽 오른쪽 자리 바꾸기" title="자리 바꾸기"><svg viewBox="0 0 13 11" width="26" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#241c28" d="M9 0h1v1h-1zM9 1h2v1h-2zM1 2h11v1h-11zM9 3h2v1h-2zM9 4h1v1h-1zM3 6h1v1h-1zM2 7h2v1h-2zM1 8h11v1h-11zM2 9h2v1h-2zM3 10h1v1h-1z"/></svg></button><button data-w="1">오른쪽</button></div><div id="tabs"></div></div>
+<div id="top"><div id="who" hidden><button data-w="0">왼쪽</button><button id="swap" aria-label="옆 캐릭터와 자리 바꾸기" title="자리 바꾸기"><svg viewBox="0 0 13 11" width="26" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="#241c28" d="M9 0h1v1h-1zM9 1h2v1h-2zM1 2h11v1h-11zM9 3h2v1h-2zM9 4h1v1h-1zM3 6h1v1h-1zM2 7h2v1h-2zM1 8h11v1h-11zM2 9h2v1h-2zM3 10h1v1h-1z"/></svg></button><button data-w="1">오른쪽</button></div><div id="tabs"></div></div>
 <div class="body" id="deco"><div id="opts"></div>
 <div id="fx"><div id="presets"></div><div id="fxs"></div></div>
 <div id="edge"><label class="chk"><input type="checkbox" id="edgeOn"><span>캐릭터 외곽선 켜기</span></label>
@@ -113,8 +113,8 @@ dialog{border:0;padding:0;margin:auto;color:inherit;background:#fff}
 #intro>div{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px 16px}
 #intro h1{font-size:32px;font-weight:400;line-height:1.2;margin:0;text-align:center}
 #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%;max-width:640px}
-#cards button{flex-direction:column;padding:12px 8px;font-size:24px;gap:4px}
-#cards canvas{width:100%;aspect-ratio:1}
+#cards button{flex-direction:column;padding:8px;font-size:20px;gap:2px}
+#cards canvas{width:100%;aspect-ratio:4/3}
 #out{width:min(460px,calc(100% - 28px));max-height:calc(100% - 28px);box-shadow:0 0 0 2px var(--ink);overflow-y:auto}
 #out::backdrop{background:rgba(36,28,40,.45)}
 #out>div{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px}
@@ -123,7 +123,7 @@ dialog{border:0;padding:0;margin:auto;color:inherit;background:#fff}
 #prog{height:12px;box-shadow:inset 0 0 0 2px var(--ink)}#prog i{display:block;height:100%;width:0;background:var(--pink);box-shadow:inset 0 0 0 2px var(--ink)}
 #msg{color:var(--soft)}
 </style>
-<dialog id="intro" aria-labelledby="h"><div><h1 id="h" tabindex="-1" autofocus style="outline:0">몇 명이서 출까요?</h1><div id="cards"><button class="px" data-n="1"><canvas></canvas>1인</button><button class="px" data-n="2"><canvas></canvas>2인</button></div><button class="px" id="again"></button></div></dialog>
+<dialog id="intro" aria-labelledby="h"><div><h1 id="h" tabindex="-1" autofocus style="outline:0">몇 명이서 출까요?</h1><div id="cards"><button class="px" data-n="1"><canvas></canvas>1인</button><button class="px" data-n="2"><canvas></canvas>2인</button><button class="px" data-n="3"><canvas></canvas>3인</button><button class="px" data-n="4"><canvas></canvas>4인</button></div><button class="px" id="again"></button></div></dialog>
 <dialog id="out" aria-label="저장하기"><div>
 <div class="seg" id="kind"><button class="px" data-k="png">그림</button><button class="px" data-k="gif">GIF</button><button class="px" data-k="vid">영상</button></div>
 <div class="seg" id="len"></div>
@@ -286,7 +286,7 @@ const START={sel:{front:[],side:[],back:[],tie1:[],tie2:[],ahoge:[],pin:[],shine
  col:{},link:{hair:true,suit:true,ink:false,pin:true},pair:{eye:true,white:true,pupil:true},ghost:45,edge:{on:false,w:18}};
 const copy=o=>JSON.parse(JSON.stringify(o));
 // Z: 둘이 함께 쓰는 설정, A: 캐릭터별 꾸미기, S: 지금 꾸미는 캐릭터
-let Z={n:1,move:'mix',fx:[0,0,0,0,0]},A=[copy(START),null],I=0,S=A[0],tab='front',part=0,hist=[];
+let Z={n:1,move:'mix',fx:[0,0,0,0,0]},A=[copy(START),null,null,null],I=0,S=A[0],tab='front',part=0,hist=[];
 const clean=d=>{const s=copy(START);if(!d||!d.sel)return s;
  for(const g of G)if(!g.fixed&&Array.isArray(d.sel[g.k]))s.sel[g.k]=d.sel[g.k].filter(i=>by[g.k][i]);
  if(!s.sel.face.length)s.sel.face=[0];s.sel.shine=s.sel.shine.slice(0,1);
@@ -295,13 +295,14 @@ const clean=d=>{const s=copy(START);if(!d||!d.sel)return s;
 const cleanFx=f=>Z.fx.map((v,i)=>Math.min(100,Math.max(0,+(f||[])[i]||0)));
 // 지난번에 꾸민 것. 시작 화면에서 '이어서'를 누를 때만 불러온다
 let saved=null;try{const d=JSON.parse(localStorage.getItem('chara-dance'));
- if(d&&d.v===2)saved={A:[clean(d.A[0]),d.A[1]?clean(d.A[1]):null],Z:{n:d.Z.n===2?2:1,two:!!d.A[1],move:d.Z.move||'mix',fx:cleanFx(d.Z.fx)}};
- else if(d&&d.sel)saved={A:[clean(d),null],Z:{n:1,move:d.move||'mix',fx:cleanFx(d.fx)}}}catch(e){}
+ if(d&&d.v===2)saved={A:[0,1,2,3].map(i=>d.A[i]?clean(d.A[i]):null),Z:{n:Math.min(4,Math.max(1,d.Z.n|0||1)),move:d.Z.move||'mix',fx:cleanFx(d.Z.fx)}};
+ else if(d&&d.sel)saved={A:[clean(d),null,null,null],Z:{n:1,move:d.move||'mix',fx:cleanFx(d.fx)}}}catch(e){}
 const pack=()=>JSON.stringify({v:2,Z,A});
 const keep=()=>{try{localStorage.setItem('chara-dance',pack())}catch(e){}};
 const mark=()=>{const j=pack();if(hist[hist.length-1]!==j)hist.push(j);if(hist.length>60)hist.shift()};
-const ppl=()=>Z.n===2?[0,1]:[0];
-const as=(i,f)=>{const o=S,k=I;S=A[i];I=i;try{return f()}finally{S=o;I=k}};
+const ppl=()=>[0,1,2,3].slice(0,Z.n);
+const flipAt=(j,n)=>j<Math.floor(n/2); // 왼쪽 절반은 뒤집어서 가운데를 바라본다
+const as=(i,f)=>{const o=S,k=I;S=A[i]||A[0];I=i;try{return f()}finally{S=o;I=k}};
 const colOf=s=>S.col[s]||(s==='hat@in'?colOf('hat'):base(s)); // 귀 안쪽은 따로 고르기 전엔 모자 색을 따라간다
 
 /* ---------- 색 입히기 ---------- */
@@ -314,7 +315,7 @@ function earMask(p){const{w,h}=p,d=p.raw.data,m=new Uint8Array(w*h),white=j=>d[j
  return m}
 function tint(p){
  const line=p.mode==='line',c=p.mode==='lock'||gOf(p.g).keep?(line?'#000000':'#ffffff'):colOf(slot(p));
- const C=p.cc||(p.cc=[{},{}]),me=C[I],c2=SIDED.includes(p.g)&&p.mode!=='lock'?colOf(slotR(p)):p.mask?colOf('hat@in'):c;if(me.c===c+c2)return me.cv;
+ const C=p.cc||(p.cc=[{},{},{},{}]),me=C[I],c2=SIDED.includes(p.g)&&p.mode!=='lock'?colOf(slotR(p)):p.mask?colOf('hat@in'):c;if(me.c===c+c2)return me.cv;
  const n=parseInt(c.slice(1),16),n2=parseInt(c2.slice(1),16),cut=c===c2||p.mask?1e9:MID-p.x,s=p.raw.data,o=new ImageData(p.w,p.h),d=o.data;
  for(let i=0;i<s.length;i+=4){const a=s[i+3];if(!a)continue;const v=(p.mask?!p.mask[i>>2]:(i>>2)%p.w<cut)?n:n2,r=v>>16,g=v>>8&255,b=v&255;
   if(line){d[i]=r;d[i+1]=g;d[i+2]=b}else{d[i]=s[i]*r/255;d[i+1]=s[i+1]*g/255;d[i+2]=s[i+2]*b/255}
@@ -387,48 +388,58 @@ function blurOf(c,h){let w=c.width,H=c.height,from=c,i=0;const st=[];
 const STAR=[[170,420,34],[1060,300,40],[1130,760,26],[110,800,28],[330,210,22],[980,1080,30],[240,1110,24],[1010,560,18],[560,640,20],[830,520,26]];
 const PAST=['#ffb3c4','#ffd98a','#b9d4ff','#d6c2ff'];
 function star(x,a,b,r,c){x.fillStyle=c;x.beginPath();for(let i=0;i<4;i++){const t=i*PI/2;x.lineTo(a+cos(t)*r,b+sin(t)*r);x.lineTo(a+cos(t+PI/4)*r*.24,b+sin(t+PI/4)*r*.24)}x.closePath();x.fill()}
-// 화면 크기에 맞춰 캐릭터 위치를 정한다. 2인이면 왼쪽 캐릭터를 뒤집어서 서로 마주본다
-const seat=(W,H,n,top,bot)=>{const k=Math.min(W/(n===2?1680:980),(H-top-bot)/1130);return{k,oy:H-bot-1250*k,flip:n===2,xs:n===2?[W/2-958*k,W/2-270*k]:[W/2-620*k]}};
+// 화면 크기에 맞춰 한 줄로 세운다. focus를 주면 그 캐릭터를 가운데에 크게 보여준다
+const GAP=[0,0,700,620,570];
+function seat(W,H,n,top,bot,focus){const g=GAP[n]||0,wide=focus===undefined?(n-1)*g+980:1250,k=Math.min(W/wide,(H-top-bot)/1130),mid=focus===undefined?(n-1)/2:focus,flips=[],xs=[];
+ for(let j=0;j<n;j++){flips.push(flipAt(j,n));xs.push(W/2+((j-mid)*g-(flips[j]?608:620))*k)}
+ return{k,oy:H-bot-1250*k-Math.max(0,H-top-bot-1130*k)*.42,flips,xs,mid:W/2-620*k}}
 function render(x,W,H,V,pose,t,fxv,who){
  const k=V.k,oy=V.oy,[soft,blur,light,line,spark]=fxv.map(v=>v/100),plain=c=>{c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over'};
  const put=(c,ox,flip)=>flip?c.setTransform(-k,0,0,k,ox+1228*k,oy):c.setTransform(k,0,0,k,ox,oy);
  plain(x);x.globalAlpha=1;x.fillStyle='#fff';x.fillRect(0,0,W,H);
  const PP=who.map(i=>typeof pose==='function'?pose(i):pose);
- who.forEach((i,n)=>{const P=PP[n];put(x,V.xs[n],V.flip&&n===0);x.fillStyle='rgba(36,28,40,.12)';const f=Math.max(.3,1+P.y/260);x.beginPath();x.ellipse(614+P.x,1238,125*f,14*f,0,0,7);x.fill()});
+ const flip=n=>!!(V.flips&&V.flips[n]),off=n=>V.xs[n]+1400*k<0||V.xs[n]-170*k>W; // 화면 밖이면 그리지 않는다
+ who.forEach((i,n)=>{if(off(n))return;const P=PP[n];put(x,V.xs[n],flip(n));x.fillStyle='rgba(36,28,40,.12)';const f=Math.max(.3,1+P.y/260);x.beginPath();x.ellipse(614+P.x,1238,125*f,14*f,0,0,7);x.fill()});
  plain(x);
- who.forEach((i,n)=>as(i,()=>{
-  const q=size(chr,W,H),e=S.edge;plain(q);put(q,V.xs[n],V.flip&&n===0);paint(q,PP[n]);plain(q);
+ // 가운데부터 그리고 바깥쪽을 나중에 그려서, 바깥쪽 캐릭터가 위에 보인다
+ const edgeOf=n=>abs(n-(who.length-1)/2);
+ who.map((i,n)=>[i,n]).sort((a,b)=>edgeOf(a[1])-edgeOf(b[1])).forEach(([i,n])=>as(i,()=>{
+  if(off(n))return;const e=S.edge,L=Math.floor(V.xs[n]-170*k),w=Math.ceil(1570*k),ox=V.xs[n]-L; // 캐릭터 한 명 크기만큼만 계산
+  const q=size(chr,w,H);plain(q);put(q,ox,flip(n));paint(q,PP[n]);plain(q);
   if(line){ // 검은 선만 자줏빛으로 밝히고, 원래 모양대로 다시 오려낸다
-   const m=size(sil2,W,H);m.drawImage(chr,0,0);q.globalCompositeOperation='lighten';q.fillStyle=`rgb(${[150,84,108].map(v=>Math.round(v*line)).join()})`;q.fillRect(0,0,W,H);q.globalCompositeOperation='destination-in';q.drawImage(sil2,0,0);plain(q)}
+   const m=size(sil2,w,H);m.drawImage(chr,0,0);q.globalCompositeOperation='lighten';q.fillStyle=`rgb(${[150,84,108].map(v=>Math.round(v*line)).join()})`;q.fillRect(0,0,w,H);q.globalCompositeOperation='destination-in';q.drawImage(sil2,0,0);plain(q)}
   if(light){ // 왼쪽 위에서 내려오는 빛과 빛줄기, 오른쪽 아래는 분홍 그늘. 캐릭터 위에만 얹어서 배경은 흰색 그대로
-   put(q,V.xs[n]);q.globalCompositeOperation='source-atop';const all=g=>{q.fillStyle=g;q.fillRect(-900,-600,3200,2600)};
+   put(q,ox);q.globalCompositeOperation='source-atop';const all=g=>{q.fillStyle=g;q.fillRect(-900,-600,3200,2600)};
    let g=q.createRadialGradient(330,250,20,330,250,760);g.addColorStop(0,`rgba(255,244,238,${.85*light})`);g.addColorStop(.45,`rgba(255,238,234,${.32*light})`);g.addColorStop(1,'rgba(255,238,234,0)');all(g);
    g=q.createLinearGradient(520,560,1000,1180);g.addColorStop(0,'rgba(255,140,170,0)');g.addColorStop(1,`rgba(255,140,170,${.34*light})`);all(g);
    g=q.createLinearGradient(300,300,860,860);[[0,0],[.2,.34],[.34,.34],[.42,0],[.5,0],[.56,.22],[.62,.22],[.7,0],[1,0]].forEach(([o,a])=>g.addColorStop(o,`rgba(255,250,244,${a*light})`));all(g);plain(q)}
-  if(e.on){const s=size(sil,W,H);plain(s);s.drawImage(chr,0,0);s.globalCompositeOperation='source-in';s.fillStyle=colOf('edge');s.fillRect(0,0,W,H);
+  if(e.on){const s=size(sil,w,H);plain(s);s.drawImage(chr,0,0);s.globalCompositeOperation='source-in';s.fillStyle=colOf('edge');s.fillRect(0,0,w,H);
    // 반지름을 반으로 나눠 두 번 번지게 하면 적은 횟수로도 둥글다
-   const R=e.w*k/2,m=size(sil2,W,H);for(let j=0;j<8;j++)m.drawImage(sil,cos(j*PI/4)*R,sin(j*PI/4)*R);for(let j=0;j<8;j++){const a=(j+.5)*PI/4;x.drawImage(sil2,cos(a)*R,sin(a)*R)}}
-  x.drawImage(chr,0,0)}));
+   const R=e.w*k/2,m=size(sil2,w,H);for(let j=0;j<8;j++)m.drawImage(sil,cos(j*PI/4)*R,sin(j*PI/4)*R);for(let j=0;j<8;j++){const a=(j+.5)*PI/4;x.drawImage(sil2,L+cos(a)*R,sin(a)*R)}}
+  x.drawImage(chr,L,0)}));
  const layer=(h,op,a)=>{const b=blurOf(x.canvas,h);x.globalCompositeOperation=op;x.globalAlpha=a;x.imageSmoothingQuality='high';x.drawImage(b,0,0,W,H);x.globalAlpha=1;x.globalCompositeOperation='source-over'};
  const u=1334*k; // 그림 크기에 맞춘 흐림 정도
  if(blur)layer(150*H/u,'source-over',.85*blur);
  if(soft){layer(70*H/u,'multiply',.38*soft);layer(90*H/u,'screen',.62*soft)}
- if(spark){const mid=V.xs.reduce((a,b)=>a+b,0)/V.xs.length+(V.xs.length>1?-6*k:0),sp=who.length>1?1.75:1;put(x,mid);STAR.forEach(([a0,b,r],i)=>{const a=620+(a0-620)*sp,tw=.65+.35*sin(t*3+i*2.1),c=i>7?'#fff':PAST[i%4];x.globalAlpha=Math.min(1,spark*1.3)*tw;star(x,a,b,r*(.8+.5*spark)*tw,c);
+ if(spark){const mid=V.mid===undefined?V.xs[0]:V.mid,sp=[1,1,1.75,2.3,2.8][who.length];put(x,mid);STAR.forEach(([a0,b,r],i)=>{const a=620+(a0-620)*sp,tw=.65+.35*sin(t*3+i*2.1),c=i>7?'#fff':PAST[i%4];x.globalAlpha=Math.min(1,spark*1.3)*tw;star(x,a,b,r*(.8+.5*spark)*tw,c);
    if(i<8){x.globalAlpha=.3*spark;x.beginPath();x.arc(a+(i%2?60:-50),b+90,r*.9,0,7);x.fillStyle=PAST[(i+1)%4];x.fill()}});x.globalAlpha=1}
  plain(x)}
 const moving=b=>{const P=pose(b);return i=>({...P,beat:b,wink:winks(b,i)})};
 const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,dirty=true;
 const ro=new ResizeObserver(()=>{const r=$('stage').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=cv.width=Math.round(r.width*d);H=cv.height=Math.round(r.height*d);frame(true)});
+let seatNow=null;
 function frame(){dirty=false;if(!W)return;
- const d=Math.min(devicePixelRatio||1,2),big=innerWidth>=820,V=seat(W,H,Z.n,(big||Z.n===2?78:14)*d,(big?40:10)*d);
+ const d=Math.min(devicePixelRatio||1,2),big=innerWidth>=820,V=seatNow=seat(W,H,Z.n,(big||Z.n>1?78:14)*d,(big?40:10)*d,!playing&&Z.n>2&&!big?I:undefined);
  render(cx,W,H,V,playing?moving(beatNow()):REST,playing?performance.now()/1000:0,Z.fx,ppl());
- if(Z.n===2&&!playing){const a=V.xs[I]+(I?628:600)*V.k,b=V.oy+128*V.k,q=9*d;cx.beginPath();cx.moveTo(a-q,b-q);cx.lineTo(a+q,b-q);cx.lineTo(a,b+q*.6);cx.closePath();cx.fillStyle='#ff9db0';cx.fill();cx.lineWidth=2*d;cx.strokeStyle='#241c28';cx.stroke()}}
+ if(Z.n>1&&!playing){const a=V.xs[I]+(V.flips[I]?600:628)*V.k,b=V.oy+128*V.k,q=9*d;cx.beginPath();cx.moveTo(a-q,b-q);cx.lineTo(a+q,b-q);cx.lineTo(a,b+q*.6);cx.closePath();cx.fillStyle='#ff9db0';cx.fill();cx.lineWidth=2*d;cx.strokeStyle='#241c28';cx.stroke()}}
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let tick=0;
 function preview(){const t=performance.now()/1000,P=calm.matches?REST:moving(t*2);
- $('cards').querySelectorAll('canvas').forEach((c,n)=>{const w=Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2));if(!w)return;if(c.width!==w)c.width=c.height=w;render(c.getContext('2d'),w,w,seat(w,w,n+1,w*.05,w*.05),P,t,[0,0,0,0,0],n?[0,1]:[0])})}
+ const all=$('cards').querySelectorAll('canvas'),n=tick++%all.length,c=all[n],w=Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2)); // 한 번에 한 칸씩만 그려서 가볍게
+ if(!w)return;const h=Math.round(w*.75);if(c.width!==w){c.width=w;c.height=h}render(c.getContext('2d'),w,h,seat(w,h,n+1,h*.05,h*.05),P,t,[0,0,0,0,0],[0,1,2,3].slice(0,n+1))}
 const loop=()=>{if($('intro').open)preview();else if(!busy&&(playing||dirty))frame();requestAnimationFrame(loop)};
 let busy=false;
-async function refresh(){const L=new Set([1,2,10,11].map(i=>by.eye[i]));for(const i of[0,1])if(A[i])as(i,()=>shown().forEach(p=>L.add(p)));await Promise.all([...L].map(load));dirty=true}
+async function refresh(){const L=new Set([1,2,10,11].map(i=>by.eye[i]));for(const i of[0,1,2,3])if(A[i])as(i,()=>shown().forEach(p=>L.add(p)));await Promise.all([...L].map(load));dirty=true}
 
 /* ---------- 박자와 소리 ---------- */
 let AC=null,playing=false,src='beat',bpm=120,off=0,nextTick=0,timer=0,est=0,last=0,url='',job=0;
@@ -533,8 +544,8 @@ function draw(){
  $('note').textContent=n;$('note').hidden=!n;$('colors').hidden=!s.length;
  const sl=g&&g.slots;$('slots').hidden=!sl||(tab==='limb'&&S.link.suit);$('slots').innerHTML=sl?(tab==='limb'?['전체',...sl]:sl).map((t,i)=>{const v=tab==='limb'?i-1:i;return`<button class="px" data-p="${v}" aria-pressed="${v===part}">${t}</button>`}).join(''):'';
  const eyes=SIDED.includes(tab)&&s.length>0;$('pair').hidden=!eyes||inked(p);$('pr').checked=!!S.pair[tab];
- if(eyes&&!both(p)){const o=Z.n===2&&I===0?[1,0]:[0,1];$('slots').hidden=false;$('slots').innerHTML=o.map((v,i)=>`<button class="px" data-p="${v}" aria-pressed="${v===part}">${i?'오른쪽 눈':'왼쪽 눈'}</button>`).join('')} // 화면에 보이는 쪽 기준
- if(tab==='pin'){const on=S.sel.pin,flip=Z.n===2&&I===0,nm=t=>flip?t.replace(/왼쪽|오른쪽/,w=>w==='왼쪽'?'오른쪽':'왼쪽'):t;$('slots').hidden=S.link.pin||on.length<2;
+ if(eyes&&!both(p)){const o=flipAt(I,Z.n)?[1,0]:[0,1];$('slots').hidden=false;$('slots').innerHTML=o.map((v,i)=>`<button class="px" data-p="${v}" aria-pressed="${v===part}">${i?'오른쪽 눈':'왼쪽 눈'}</button>`).join('')} // 화면에 보이는 쪽 기준
+ if(tab==='pin'){const on=S.sel.pin,flip=flipAt(I,Z.n),nm=t=>flip?t.replace(/왼쪽|오른쪽/,w=>w==='왼쪽'?'오른쪽':'왼쪽'):t;$('slots').hidden=S.link.pin||on.length<2;
   $('slots').innerHTML=on.map(i=>`<button class="px" data-p="${i}" aria-pressed="${i===part}">${nm(g.names[i])}</button>`).join('')}
  if(p&&p.ears){$('slots').hidden=false;$('slots').innerHTML=['모자','귀 안쪽'].map((t,i)=>`<button class="px" data-p="${i}" aria-pressed="${i===part}">${t}</button>`).join('')}
  $('link').hidden=!lk;if(lk){$('lk').checked=S.link[lk];$('link').lastElementChild.textContent=LINK[lk].n}
@@ -639,23 +650,27 @@ wc.onpointerdown=e=>{if(!aim(e))return;$('hex').blur();mark();try{wc.setPointerC
 wc.onpointermove=e=>{if(grab){aim(e);push()}};
 wc.onpointerup=wc.onpointercancel=()=>{if(!grab)return;grab='';const c=toHex();setCol(c);remember(c);swatch()};
 $('orig').onclick=()=>{mark();setCol(null)};
-$('pr').onchange=e=>{mark();const c=colOf(cur()[0]);S.pair[tab]=e.target.checked;if(e.target.checked)setCol(c);else{part=Z.n===2&&I===0?1:0;keep()}draw()};
+$('pr').onchange=e=>{mark();const c=colOf(cur()[0]);S.pair[tab]=e.target.checked;if(e.target.checked)setCol(c);else{part=flipAt(I,Z.n)?1:0;keep()}draw()};
 $('lk').onchange=e=>{const l=linkOf(cur());if(!l)return;mark();const c=colOf(cur()[0]);S.link[l]=e.target.checked;if(S.link[l])setCol(c,LINK[l].s);else keep();part=tab==='limb'?-1:part;draw()};
 $('clear').onclick=()=>{mark();const c=S.col.edge;S.col=c?{edge:c}:{};keep();draw()};
-$('undo').onclick=()=>{const j=hist.pop();if(!j)return;const d=JSON.parse(j);A=[clean(d.A[0]),d.A[1]?clean(d.A[1]):A[1]];if(d.Z.two)Z.two=true;S=A[I];Z.fx=cleanFx(d.Z.fx);keep();draw()};
+$('undo').onclick=()=>{const j=hist.pop();if(!j)return;const d=JSON.parse(j);A=A.map((a,i)=>d.A[i]?clean(d.A[i]):a);S=A[I];Z.fx=cleanFx(d.Z.fx);keep();draw()};
 /* ---------- 1인 / 2인 ---------- */
 function person(i){I=i;S=A[i];$('who').querySelectorAll('[data-w]').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));part=tab==='limb'?-1:0;draw();see()}
-function people(n){Z.n=n;if(n===2&&!Z.two){A[1]=copy(A[0]);Z.two=true}$('who').hidden=n===1;$('bar').className=n===2?'two':'';$('ppl').textContent=n+'인';person(n===1?0:I)}
+const SWAP=$('swap');
+function people(n){Z.n=n;A=A.map((a,i)=>a||(i<n?copy(A[0]):null)); // 새로 생긴 자리는 첫 캐릭터를 복사
+ const N=n===2?['왼쪽','오른쪽']:['1','2','3','4'].slice(0,n),b=N.map((t,i)=>{const e=document.createElement('button');e.dataset.w=i;e.textContent=t;if(n>2)e.setAttribute('aria-label','왼쪽에서 '+t+'번째 캐릭터');return e});
+ if(n===2)b.splice(1,0,SWAP);else b.push(SWAP);$('who').replaceChildren(...b);
+ $('who').hidden=n===1;$('bar').className=n>1?'two':'';$('ppl').textContent=n+'인';person(n===1?0:Math.min(I,n-1))}
 $('who').onclick=e=>{const w=e.target.dataset.w;if(w)person(+w)};
-// 자리만 맞바꾸고, 꾸미던 캐릭터는 계속 선택해 둔다
-$('swap').onclick=()=>{mark();A=[A[1],A[0]];person(1-I);keep()};
-cv.onclick=e=>{if(Z.n===2){const r=cv.getBoundingClientRect();person(e.clientX-r.left<r.width/2?0:1)}};
+// 오른쪽 옆 캐릭터와 (맨 끝이면 맨 앞과) 자리만 맞바꾸고, 꾸미던 캐릭터는 계속 선택해 둔다
+$('swap').onclick=()=>{mark();const j=(I+1)%Z.n;[A[I],A[j]]=[A[j],A[I]];person(j);keep()};
+cv.onclick=e=>{if(Z.n>1&&seatNow){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,V=seatNow;let m=0;V.xs.forEach((v,i)=>{if(abs(v+614*V.k-x)<abs(V.xs[m]+614*V.k-x))m=i});person(m)}};
 let begun=false;
-const intro=()=>{if(playing)stop();if(!Z.two)A[1]=copy(A[0]);refresh();$('again').textContent=begun?'처음부터 새로 꾸미기':'지난번에 이어서 꾸미기';$('again').hidden=!begun&&!saved;$('intro').showModal()};
+const intro=()=>{if(playing)stop();refresh();$('again').textContent=begun?'처음부터 새로 꾸미기':'지난번에 이어서 꾸미기';$('again').hidden=!begun&&!saved;$('intro').showModal()};
 $('ppl').onclick=intro;
 $('cards').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('intro').close();people(+b.dataset.n);if(begun)keep();begun=true};
 $('again').onclick=()=>{
- if(begun){mark();A=[copy(START),copy(START)];S=A[I];Z.two=false;Z.fx=[0,0,0,0,0];keep();refresh();$('again').hidden=true;draw();return}
+ if(begun){mark();A=[0,1,2,3].map(i=>i<Z.n?copy(START):null);S=A[I];Z.fx=[0,0,0,0,0];keep();refresh();$('again').hidden=true;draw();return}
  A=saved.A;Z=saved.Z;S=A[0];I=0;begun=true;$('intro').close();people(Z.n);drawMoves()};
 $('intro').addEventListener('close',()=>{dirty=true});
 const any=a=>a[Math.floor(Math.random()*a.length)];
@@ -704,12 +719,12 @@ $('make').onclick=async()=>{busy=true;halt=false;bar(0);say(kind==='png'?'만드
  sheet()};
 $('dl').onclick=async()=>{if(!made)return;try{await dl.save(made);say('저장했어요!')}catch(e){const c=e&&e.code;
  say(c==='declined'?'저장을 취소했어요.':c==='too_large'?'파일이 너무 커요. 더 짧게 만들어 주세요.':c==='host_unavailable'?'이 앱에서는 저장할 수 없어요. 브라우저에서 이 페이지를 열어 저장해 주세요.':'저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.')}};
-function makePng(){const c=mk(),n=Z.n;c.width=n===2?2100:1350;c.height=1334;render(c.getContext('2d'),c.width,1334,seat(c.width,1334,n,120,60),REST,0,Z.fx,ppl());return new Promise(r=>c.toBlob(r,'image/png'))}
+function makePng(){const c=mk(),n=Z.n;c.width=[0,1350,2100,2600,3100][n];c.height=1334;render(c.getContext('2d'),c.width,1334,seat(c.width,1334,n,120,60),REST,0,Z.fx,ppl());return new Promise(r=>c.toBlob(r,'image/png'))}
 const breathe=()=>new Promise(r=>setTimeout(r));
 
 /* GIF: 색 255개를 고르고, 앞 장과 달라진 점만 적는다 */
 async function makeGif(beats){
- const W=Z.n===2?720:480,H=480,c=mk();c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),V=seat(W,H,Z.n,40,16);$('view').append(c);
+ const W=[0,480,720,860,960][Z.n],H=[0,480,480,440,400][Z.n],c=mk();c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),V=seat(W,H,Z.n,40,16);$('view').append(c);
  const dur=beats*60/bpm,N=Math.max(8,Math.round(dur*20)),turns=Math.max(1,Math.round(dur*3/(2*PI)));
  const shot=i=>{const b=i/N*beats;render(x,W,H,V,moving(b),i/N*turns*2*PI/3,Z.fx,ppl());return x.getImageData(0,0,W,H).data};
  const cnt=new Uint32Array(32768),sum=new Float64Array(98304),key=(r,g,b)=>(r>>3)<<10|(g>>3)<<5|b>>3;
@@ -743,8 +758,8 @@ function lzw(px){
 
 /* 영상: 춤을 실제 빠르기로 틀면서 소리와 함께 녹화 */
 async function makeFilm(sec,from){
- await ac().resume();const c=mk();c.width=Z.n===2?1080:720;c.height=720;const x=c.getContext('2d'),V=seat(c.width,720,Z.n,60,24);$('view').append(c);
- const song=src==='song',beat=el=>song?(from+el-off)*bpm/60:el*bpm/60,show=el=>render(x,c.width,720,V,moving(beat(el)),el,Z.fx,ppl());
+ await ac().resume();const c=mk();c.width=[0,720,1080,1280,1280][Z.n];c.height=[0,720,720,720,640][Z.n];const FH=c.height;const x=c.getContext('2d'),V=seat(c.width,FH,Z.n,60,24);$('view').append(c);
+ const song=src==='song',beat=el=>song?(from+el-off)*bpm/60:el*bpm/60,show=el=>render(x,c.width,FH,V,moving(beat(el)),el,Z.fx,ppl());
  show(0);const st=c.captureStream(30),mic=AC.createMediaStreamDestination(),b=out();b.connect(mic);mic.stream.getAudioTracks().forEach(t=>st.addTrack(t));
  const type=MIME.find(m=>MediaRecorder.isTypeSupported(m)),rec=new MediaRecorder(st,{...(type?{mimeType:type}:{}),videoBitsPerSecond:6e6,audioBitsPerSecond:16e4}),bits=[];
  rec.ondataavailable=e=>{if(e.data.size)bits.push(e.data)};const done=new Promise((ok,no)=>{rec.onstop=ok;rec.onerror=no});rec.start(1000);
